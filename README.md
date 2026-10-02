@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UpStart — School 21 Startup Ecosystem
 
-## Getting Started
+A local-first startup discovery and growth platform for School 21. Every
+participant registers both **themselves** and their **startup**, and the
+platform tracks the startup's journey — roadmap, team, progress, and who it
+still needs — not just a static profile.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- Prisma + SQLite (`better-sqlite3` driver adapter) — fully local, no external
+  services or internet dependency required
+- Cookie-based session (demo auth: pick an existing seeded profile, or create
+  your own through onboarding)
+
+## Setup
 
 ```bash
+npm install
+echo 'DATABASE_URL="file:./dev.db"' > .env
+npm run db:migrate   # creates dev.db and applies the schema
+npm run db:seed      # loads 10 participants + 5 startups of demo data
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 (or whichever port Next.js picks if 3000 is busy).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To wipe and reseed the database at any point:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run db:reset
+```
 
-## Learn More
+## Demo flow
 
-To learn more about Next.js, take a look at the following resources:
+1. `/login` → sign in as any seeded participant (or hit "Build your startup
+   journey" to go through onboarding as a brand new user).
+2. `/dashboard` → overview stats, skill-matched "For you" recommendations,
+   trending startups, people open to join.
+3. `/startups` and `/people` → search + filter (stage, skill, category,
+   availability, "looking for team").
+4. Open any startup → roadmap timeline, milestones, team, "We are looking
+   for" with **"You match N of M required skills"** when your own skills
+   overlap.
+5. `/my-startup` (founders only) → edit startup details, move milestones
+   between upcoming/current/completed (progress recalculates automatically),
+   toggle required skills.
+6. Sign in as `@moderator` (School 21 Staff) → `/moderator` for platform-wide
+   stats, users, and startups.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+prisma/schema.prisma        Data model (User, Startup, Skill, Milestone, ...)
+prisma/seed.ts               Demo data generator
+src/lib/                     Prisma client, session helpers, matching logic
+src/app/(app)/                Authenticated routes (sidebar layout)
+src/app/login, /onboarding    Public routes
+src/app/api/                  Auth + onboarding endpoints
+```
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Skill matching is a plain set intersection (`startup.requiredSkills ∩
+  user.skills`) — no ML needed for this to feel smart.
+- Startup progress is derived automatically from completed milestones, never
+  entered by hand.
+- "For you" notifications on the dashboard are computed live from real skill
+  overlap, not fabricated content.

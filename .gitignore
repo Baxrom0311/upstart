@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# local sqlite database (generate with `npm run db:seed`)
+/prisma/dev.db
+/dev.db
+*.db-journal
+
+# prisma-installed assistant skills (not part of the app)
+/.agents
+/.claude
+/.windsurf
+skills-lock.json

@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id               String   @id @default(cuid())
+  name             String
+  nickname         String   @unique
+  bio              String?
+  direction        String?
+  experienceLevel  String?
+  interests        String?
+  availability     String   @default("not_available") // open_to_join | open_to_collaboration | not_available
+  role             String   @default("participant") // participant | moderator
+  createdAt        DateTime @default(now())
+
+  skills           UserSkill[]
+  founderOfStartups Startup[]    @relation("Founder")
+  teamMemberships  TeamMember[]
+}
+
+model Skill {
+  id                String @id @default(cuid())
+  name              String @unique
+  category          String? // Programming | Design | Product | Marketing | Business | AI | Data | Management | Other
+
+  users             UserSkill[]
+  startupsRequiring StartupRequiredSkill[]
+}
+
+model UserSkill {
+  userId  String
+  skillId String
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skillId])
+}
+
+model Startup {
+  id            String   @id @default(cuid())
+  name          String
+  tagline       String?
+  description   String?
+  problem       String?
+  solution      String?
+  targetUsers   String?
+  category      String?
+  stage         String   @default("idea") // idea | problem | validation | mvp | first_users | growth | funding
+  status        String   @default("building") // looking_for_cofounders | building | validating | growing | open_to_collaboration
+  progress      Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  founderId     String
+  founder       User     @relation("Founder", fields: [founderId], references: [id])
+
+  requiredSkills StartupRequiredSkill[]
+  teamMembers    TeamMember[]
+  milestones     Milestone[]
+}
+
+model StartupRequiredSkill {
+  startupId String
+  skillId   String
+  startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, skillId])
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  startupId String
+  userId    String
+  role      String?
+
+  startup   Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([startupId, userId])
+}
+
+model Milestone {
+  id          String  @id @default(cuid())
+  startupId   String
+  title       String
+  description String?
+  status      String  @default("upcoming") // completed | current | upcoming
+  order       Int
+
+  startup     Startup @relation(fields: [startupId], references: [id], onDelete: Cascade)
+}
